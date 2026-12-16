@@ -336,3 +336,15 @@ python -m pytest ../tests/test_rust_engine_ext.py ../tests/test_infer_search.py 
   倒回 5，之后痛苦汇集者 +1/+2（55/95→56/97）；一局里这样的决定有 6 个与引擎不符。
 - 修复：倒转只恢复生命和护甲，不再改 `damage_taken_total`。
 - 回归：`tests/upg372_systems.rs::hero_damage_total_drives_pain_promoter_aura` 加上被倒转的一次伤害。
+
+## 2026-12-17 成长软泥怪：被弃掉时自己生效，“强化之后的成长软泥怪”加的是效果
+
+- 现象：`BG36_305` Growing Ooze 的效果写成“在手牌中监听弃牌事件”，但弃牌事件发出时被弃的那张已经离开手牌，
+  所以单独弃一张软泥怪什么也不发生；手里另有一张软泥怪时反倒由那张触发。“Improve future Growing Oozes”
+  被实现成新软泥怪的身材变大（`give_growing_ooze`：2+2k/1+k）。
+- 证据：国服 `Power.log`（德雷阿佳丝一局）：弃掉软泥怪时由被弃的那张触发（`BLOCK_START BlockType=TRIGGER` 的实体就是它），
+  所有随从 +2/+1；之后新得到的软泥怪身材仍是 2/1，`TAG_SCRIPT_DATA_NUM_1/2` 是 4/2，弃掉时所有随从 +4/+2；
+  再往后 6/3、8/4……每弃一张软泥怪加一次基数。弃别的牌不影响它。
+- 修复：弃牌时在 `content::on_discard` 里结算：随从和神明 +2k/+k（k = 1 + 本局已弃的软泥怪数），再计数；
+  软泥怪的脚本只留 `shown`（显示 2k/k）；去掉 `give_growing_ooze`。
+- 回归：`tests/upg372_systems.rs::growing_ooze_discarded_buffs_and_improves_the_next` 取代原来按身材成长的测试。
